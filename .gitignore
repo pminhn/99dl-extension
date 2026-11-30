@@ -1,0 +1,4 @@
+node_modules/
+dist/
+99dl-extension.zip
+*.log

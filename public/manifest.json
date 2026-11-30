@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "99dl Extension",
+  "version": "1.0.0",
+  "description": "Download books from 99csw.com while the page is already open.",
+  "host_permissions": ["*://*.99csw.com/*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.99csw.com/book/*/index.htm",
+        "*://*.99csw.com/book/*/*.htm"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "99dl"
+  }
+}
