@@ -21,7 +21,7 @@ import {
 const bookId = bookIdFromUrl(location.href)
 let running = false
 
-if (bookId) injectButtons(bookId)
+if (bookId) injectWhenReady(bookId)
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!isDownloadRequest(message) || !bookId) return false
@@ -55,6 +55,20 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     })
   return true
 })
+
+function injectWhenReady(id: string): void {
+  if (document.querySelector('#dir, h2')) {
+    injectButtons(id)
+    return
+  }
+
+  const observer = new MutationObserver(() => {
+    if (!document.querySelector('#dir, h2')) return
+    observer.disconnect()
+    injectButtons(id)
+  })
+  observer.observe(document.documentElement, {childList: true, subtree: true})
+}
 
 function injectButtons(id: string): void {
   const bar = document.createElement('div')

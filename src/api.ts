@@ -9,19 +9,26 @@ export type Book = {
   name: string
 }
 
-const BASE_URL = 'https://www.99csw.com'
-
 export function bookIdFromUrl(url: string): string | undefined {
   return /\/book\/(\d+)\//.exec(url)?.[1]
 }
 
 export function bookUrl(bid: string): string {
-  return `${BASE_URL}/book/${bid}/index.htm`
+  return `${location.origin}/book/${bid}/index.htm`
 }
 
 function absoluteUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined
-  return new URL(value, BASE_URL).href
+  return new URL(value, location.href).href
+}
+
+async function get(url: string): Promise<Response> {
+  try {
+    return await fetch(url, {credentials: 'include'})
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    throw new Error(`Could not fetch ${url}: ${detail}. Open the book page first and try again.`)
+  }
 }
 
 export function parseBook(html: string, bid: string): Book {
@@ -44,7 +51,7 @@ export function parseBook(html: string, bid: string): Book {
 }
 
 export async function fetchPageHtml(url: string): Promise<string> {
-  const response = await fetch(url, {credentials: 'include'})
+  const response = await get(url)
   const html = await response.text()
   if (!response.ok || /Just a moment|cf_chl|challenge-platform/i.test(html)) {
     throw new Error('99csw.com is showing a security check. Open the book page in the browser first, then try again.')
@@ -54,7 +61,7 @@ export async function fetchPageHtml(url: string): Promise<string> {
 }
 
 export async function fetchBytes(url: string): Promise<Uint8Array> {
-  const response = await fetch(url, {credentials: 'include'})
+  const response = await get(url)
   if (!response.ok) throw new Error(`Could not download ${url}`)
   return new Uint8Array(await response.arrayBuffer())
 }
