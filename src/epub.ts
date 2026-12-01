@@ -20,7 +20,18 @@ const STYLE = `.empty-block-1 { margin: 1em 0; }
 .title { margin: 1em 0 1.25em; font-size: 1.125em; font-weight: bold; }
 a { text-decoration: underline; color: inherit; }
 li { list-style: none; margin: 8px 0; }
-ol { padding-inline-start: 0; }`
+ol { padding-inline-start: 0; }
+body.cover { margin: 0; padding: 0; text-align: center; }
+body.cover section { margin: 0; padding: 0; }
+body.cover img { max-width: 100%; max-height: 100%; }`
+
+function coverXhtml(title: string): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="zh-Hans">
+<head><title>Cover</title><link rel="stylesheet" href="css/style.css" /></head>
+<body class="cover"><section epub:type="cover"><img src="image/cover.jpg" alt="${escapeXml(title)}" /></section></body>
+</html>`
+}
 
 function chapterXhtml(chapter: Chapter): string {
   const body = chapter.paragraphs
@@ -60,7 +71,13 @@ export function buildEpub(
     .map((chapter, index) => `<li><a href="xhtml/${fileNames[index]}">${escapeXml(chapter.title || `Chapter ${index + 1}`)}</a></li>`)
     .join('\n')
   const coverItem = cover
-    ? '<item id="cover" properties="cover-image" href="image/cover.jpg" media-type="image/jpeg"/>'
+    ? `<item id="cover" properties="cover-image" href="image/cover.jpg" media-type="image/jpeg"/>
+<item id="coverpage" href="cover.xhtml" media-type="application/xhtml+xml"/>`
+    : ''
+  const coverMeta = cover ? '<meta name="cover" content="cover"/>' : ''
+  const coverSpine = cover ? '<itemref idref="coverpage"/>' : ''
+  const coverGuide = cover
+    ? '<guide><reference type="cover" title="Cover" href="cover.xhtml"/></guide>'
     : ''
 
   const modified = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z')
@@ -71,6 +88,7 @@ export function buildEpub(
 <dc:language>zh-Hans</dc:language>
 <dc:identifier id="book-id">99dl-${escapeXml(book.bid)}</dc:identifier>
 <dc:creator>${escapeXml(book.author)}</dc:creator>
+${coverMeta}
 <meta property="dcterms:modified">${modified}</meta>
 </metadata>
 <manifest>
@@ -80,9 +98,11 @@ ${manifest}
 <item id="style" href="css/style.css" media-type="text/css"/>
 </manifest>
 <spine>
+${coverSpine}
 <itemref idref="nav"/>
 ${spine}
 </spine>
+${coverGuide}
 </package>`
 
   const container = `<?xml version="1.0" encoding="UTF-8"?>
@@ -103,7 +123,10 @@ ${spine}
     'OPS/nav.xhtml': strToU8(nav),
     'OPS/css/style.css': strToU8(STYLE),
   }
-  if (cover) entries['OPS/image/cover.jpg'] = cover
+  if (cover) {
+    entries['OPS/image/cover.jpg'] = cover
+    entries['OPS/cover.xhtml'] = strToU8(coverXhtml(book.name))
+  }
   chapters.forEach((chapter, index) => {
     entries[`OPS/xhtml/${fileNames[index]}`] = strToU8(chapterXhtml(chapter))
   })

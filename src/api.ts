@@ -17,9 +17,24 @@ export function bookUrl(bid: string): string {
   return `${location.origin}/book/${bid}/index.htm`
 }
 
+const SAME_SITE_HOSTS = new Set(['99csw.com', 'www.99csw.com'])
+
 function absoluteUrl(value: string | null | undefined): string | undefined {
   if (!value) return undefined
   return new URL(value, location.href).href
+}
+
+function assetUrl(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  const url = new URL(value, location.href)
+  // The page may load images from www.99csw.com even when the book page was
+  // opened through the bare 99csw.com domain. Keep those requests on the page
+  // host so the content script does not hit a cross-origin fetch failure.
+  if (SAME_SITE_HOSTS.has(url.hostname) && SAME_SITE_HOSTS.has(location.hostname)) {
+    url.protocol = location.protocol
+    url.host = location.host
+  }
+  return url.href
 }
 
 async function get(url: string): Promise<Response> {
@@ -37,7 +52,7 @@ export function parseBook(html: string, bid: string): Book {
   const authorLinks = Array.from(doc.querySelectorAll('h4:first-of-type a'))
   const name = doc.querySelector('h2')?.textContent?.trim() ?? ''
   const author = authorLinks.map(link => link.textContent?.trim() ?? '').join('')
-  const cover = absoluteUrl(doc.querySelector('img')?.getAttribute('src')) ?? ''
+  const cover = assetUrl(doc.querySelector('img')?.getAttribute('src')) ?? ''
   const catalogs = links
     .map(link => absoluteUrl(link.getAttribute('href')) ?? '')
     .filter(Boolean)
