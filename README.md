@@ -53,8 +53,5 @@ If the extension stops working because the site changed, the CLI in [pminhn/99dl
 
 GPL-3.0
 
-## Logos
-
-![Vibe-coded](Vibe-coded.png)
-
-![works-on-my-machine](works-on-my-machine.png)
+| ![Vibe-coded](Vibe-coded.png) | ![works-on-my-machine](works-on-my-machine.png) |
+|:---:|:---:|
